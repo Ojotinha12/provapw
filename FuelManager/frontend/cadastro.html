@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Cadastro</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>FuelManager Pro</h1>
+            <h2>Cadastro</h2>
+            
+            <div id="mensagemErro" class="mensagem erro" style="display: none;"></div>
+            <div id="mensagemSucesso" class="mensagem sucesso" style="display: none;"></div>
+            
+            <form id="formCadastro">
+                <div class="form-group">
+                    <label for="nome">Nome completo:</label>
+                    <input type="text" id="nome" name="nome" required minlength="3">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="cep">CEP:</label>
+                    <input type="text" id="cep" name="cep" required maxlength="8" placeholder="00000000">
+                </div>
+                
+                <div id="enderecoInfo" style="display: none; margin-bottom: 15px; padding: 10px; background: #e8f5e9; border-radius: 4px;">
+                    <strong>Endereço encontrado:</strong>
+                    <p id="enderecoTexto"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="senha">Senha:</label>
+                    <input type="password" id="senha" name="senha" required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirmarSenha">Confirmar senha:</label>
+                    <input type="password" id="confirmarSenha" name="confirmarSenha" required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="dicaSenha">Dica de senha:</label>
+                    <textarea id="dicaSenha" name="dicaSenha" required minlength="10" rows="3"></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Cadastrar</button>
+                <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html'">Voltar</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Máscara para CEP
+        document.getElementById('cep').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            e.target.value = value.slice(0, 8);
+        });
+        
+        document.getElementById('formCadastro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nome').value;
+            const email = document.getElementById('email').value;
+            const cep = document.getElementById('cep').value;
+            const senha = document.getElementById('senha').value;
+            const confirmarSenha = document.getElementById('confirmarSenha').value;
+            const dicaSenha = document.getElementById('dicaSenha').value;
+            
+            const mensagemErro = document.getElementById('mensagemErro');
+            const mensagemSucesso = document.getElementById('mensagemSucesso');
+            
+            mensagemErro.style.display = 'none';
+            mensagemSucesso.style.display = 'none';
+            
+            // Validações frontend
+            if (nome.length < 3) {
+                mensagemErro.textContent = 'Nome deve ter no mínimo 3 caracteres';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            if (!email.includes('@')) {
+                mensagemErro.textContent = 'Email inválido';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            if (cep.length !== 8) {
+                mensagemErro.textContent = 'CEP deve ter 8 dígitos';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            if (senha.length < 6) {
+                mensagemErro.textContent = 'Senha deve ter no mínimo 6 caracteres';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            if (senha !== confirmarSenha) {
+                mensagemErro.textContent = 'As senhas não coincidem';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            if (dicaSenha.length < 10) {
+                mensagemErro.textContent = 'Dica de senha deve ter no mínimo 10 caracteres';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/usuario/cadastrar', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ nome, email, senha, dicaSenha, cep })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    mensagemSucesso.textContent = data.mensagem + ' - Endereço: ' + data.usuario.endereco;
+                    mensagemSucesso.style.display = 'block';
+                    
+                    // Redirecionar após 2 segundos
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                } else {
+                    mensagemErro.textContent = data.erro || 'Erro ao cadastrar';
+                    mensagemErro.style.display = 'block';
+                }
+            } catch (error) {
+                mensagemErro.textContent = 'Erro ao conectar com o servidor';
+                mensagemErro.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

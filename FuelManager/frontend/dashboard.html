@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="header">
+        <h1>FuelManager Pro</h1>
+        <div class="user-info">
+            <span>Bem-vindo, <strong id="nomeUsuario"></strong></span>
+            <span id="cidadeUsuario"></span>
+            <button onclick="sair()" class="btn btn-secondary">Sair</button>
+        </div>
+    </div>
+    
+    <nav class="menu">
+        <a href="dashboard.html" class="active">Dashboard</a>
+        <a href="abastecimento.html">Novo Abastecimento</a>
+        <a href="meus-abastecimentos.html">Meus Abastecimentos</a>
+        <a href="estatisticas.html">Estatísticas</a>
+        <a href="clima.html">Clima</a>
+    </nav>
+    
+    <div class="container">
+        <div class="resumo-cards">
+            <div class="card-resumo">
+                <h3>Total de Abastecimentos</h3>
+                <p class="valor-grande" id="totalAbastecimentos">0</p>
+            </div>
+            
+            <div class="card-resumo">
+                <h3>Total Gasto (R$)</h3>
+                <p class="valor-grande" id="totalGasto">R$ 0,00</p>
+            </div>
+            
+            <div class="card-resumo">
+                <h3>Total Litros</h3>
+                <p class="valor-grande" id="totalLitros">0 L</p>
+            </div>
+            
+            <div class="card-resumo">
+                <h3>Consumo Médio (km/l)</h3>
+                <p class="valor-grande" id="consumoMedio">0,00</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        // Verificar autenticação ao carregar
+        const usuario = verificarAutenticacao();
+        
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+            document.getElementById('cidadeUsuario').textContent = usuario.endereco || '';
+            
+            // Buscar abastecimentos do localStorage
+            const abastecimentos = obterAbastecimentos();
+            
+            // Calcular totais
+            const totalAbastecimentos = abastecimentos.length;
+            const totalGasto = abastecimentos.reduce((sum, a) => sum + parseFloat(a.valorTotal), 0);
+            const totalLitros = abastecimentos.reduce((sum, a) => sum + parseFloat(a.litros), 0);
+            
+            // Calcular consumo médio (apenas tanques cheios)
+            const abastecimentosCheios = abastecimentos.filter(a => a.tanqueCheio && a.consumoMedio);
+            const consumoMedio = abastecimentosCheios.length > 0
+                ? abastecimentosCheios.reduce((sum, a) => sum + parseFloat(a.consumoMedio), 0) / abastecimentosCheios.length
+                : 0;
+            
+            // Exibir totais
+            document.getElementById('totalAbastecimentos').textContent = totalAbastecimentos;
+            document.getElementById('totalGasto').textContent = 'R$ ' + totalGasto.toFixed(2).replace('.', ',');
+            document.getElementById('totalLitros').textContent = totalLitros.toFixed(2) + ' L';
+            document.getElementById('consumoMedio').textContent = consumoMedio.toFixed(2) + ' km/l';
+        }
+    </script>
+</body>
+</html>

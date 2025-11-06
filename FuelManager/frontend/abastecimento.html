@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Novo Abastecimento</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="header">
+        <h1>FuelManager Pro</h1>
+        <div class="user-info">
+            <span>Bem-vindo, <strong id="nomeUsuario"></strong></span>
+            <button onclick="sair()" class="btn btn-secondary">Sair</button>
+        </div>
+    </div>
+    
+    <nav class="menu">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="abastecimento.html" class="active">Novo Abastecimento</a>
+        <a href="meus-abastecimentos.html">Meus Abastecimentos</a>
+        <a href="estatisticas.html">Estatísticas</a>
+        <a href="clima.html">Clima</a>
+    </nav>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Registrar Abastecimento</h2>
+            
+            <div id="mensagemErro" class="mensagem erro" style="display: none;"></div>
+            <div id="mensagemSucesso" class="mensagem sucesso" style="display: none;"></div>
+            
+            <form id="formAbastecimento">
+                <div class="form-group">
+                    <label for="data">Data:</label>
+                    <input type="date" id="data" name="data" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="posto">Nome do posto:</label>
+                    <input type="text" id="posto" name="posto" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="cepPosto">CEP do posto:</label>
+                    <input type="text" id="cepPosto" name="cepPosto" required maxlength="8" placeholder="00000000">
+                </div>
+                
+                <div id="enderecoPostoInfo" style="display: none; margin-bottom: 15px; padding: 10px; background: #e8f5e9; border-radius: 4px;">
+                    <strong>Endereço do posto:</strong>
+                    <p id="enderecoPostoTexto"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tipoCombustivel">Tipo de combustível:</label>
+                    <select id="tipoCombustivel" name="tipoCombustivel" required>
+                        <option value="">Selecione...</option>
+                        <option value="Gasolina Comum">Gasolina Comum</option>
+                        <option value="Aditivada">Aditivada</option>
+                        <option value="Etanol">Etanol</option>
+                        <option value="Diesel">Diesel</option>
+                        <option value="S10">S10</option>
+                        <option value="GNV">GNV</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="litros">Litros:</label>
+                    <input type="number" id="litros" name="litros" step="0.01" min="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="precoPorLitro">Preço por litro (R$):</label>
+                    <input type="number" id="precoPorLitro" name="precoPorLitro" step="0.01" min="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="valorTotal">Valor total (R$):</label>
+                    <input type="number" id="valorTotal" name="valorTotal" step="0.01" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label for="quilometragem">Quilometragem atual:</label>
+                    <input type="number" id="quilometragem" name="quilometragem" step="0.1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="tanqueCheio" name="tanqueCheio">
+                        Tanque cheio
+                    </label>
+                </div>
+                
+                <div id="consumoMedioInfo" style="display: none; margin-bottom: 15px; padding: 10px; background: #e3f2fd; border-radius: 4px;">
+                    <strong>Consumo médio calculado:</strong>
+                    <p id="consumoMedioTexto"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="observacoes">Observações (opcional):</label>
+                    <textarea id="observacoes" name="observacoes" rows="3"></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Salvar Abastecimento</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        const usuario = verificarAutenticacao();
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+        }
+        
+        // Definir data máxima como hoje
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('data').max = hoje;
+        document.getElementById('data').value = hoje;
+        
+        // Máscara para CEP
+        document.getElementById('cepPosto').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            e.target.value = value.slice(0, 8);
+        });
+        
+        // Buscar endereço do posto ao digitar CEP
+        document.getElementById('cepPosto').addEventListener('blur', async function() {
+            const cep = this.value;
+            if (cep.length === 8) {
+                try {
+                    const response = await fetch(`https://brasilapi.com.br/api/cep/v1/${cep}`);
+                    if (response.ok) {
+                        const dados = await response.json();
+                        const endereco = `${dados.street}, ${dados.neighborhood}, ${dados.city}/${dados.state}`;
+                        document.getElementById('enderecoPostoTexto').textContent = endereco;
+                        document.getElementById('enderecoPostoInfo').style.display = 'block';
+                    }
+                } catch (error) {
+                    console.log('Erro ao buscar CEP');
+                }
+            }
+        });
+        
+        // Calcular valor total automaticamente
+        function calcularValorTotal() {
+            const litros = parseFloat(document.getElementById('litros').value) || 0;
+            const precoPorLitro = parseFloat(document.getElementById('precoPorLitro').value) || 0;
+            const valorTotal = litros * precoPorLitro;
+            document.getElementById('valorTotal').value = valorTotal.toFixed(2);
+        }
+        
+        document.getElementById('litros').addEventListener('input', calcularValorTotal);
+        document.getElementById('precoPorLitro').addEventListener('input', calcularValorTotal);
+        
+        // Calcular consumo médio se tanque cheio
+        document.getElementById('tanqueCheio').addEventListener('change', function() {
+            if (this.checked) {
+                calcularConsumoMedio();
+            } else {
+                document.getElementById('consumoMedioInfo').style.display = 'none';
+            }
+        });
+        
+        function calcularConsumoMedio() {
+            const abastecimentos = obterAbastecimentos();
+            const kmAtual = parseFloat(document.getElementById('quilometragem').value);
+            
+            if (!kmAtual || abastecimentos.length === 0) {
+                return;
+            }
+            
+            // Buscar último abastecimento com tanque cheio
+            const ultimoCheio = [...abastecimentos]
+                .sort((a, b) => new Date(b.data) - new Date(a.data))
+                .find(a => a.tanqueCheio);
+            
+            if (ultimoCheio) {
+                const kmAnterior = parseFloat(ultimoCheio.quilometragem);
+                const litrosAtual = parseFloat(document.getElementById('litros').value);
+                
+                if (litrosAtual > 0 && kmAtual > kmAnterior) {
+                    const consumo = (kmAtual - kmAnterior) / litrosAtual;
+                    document.getElementById('consumoMedioTexto').textContent = consumo.toFixed(2) + ' km/l';
+                    document.getElementById('consumoMedioInfo').style.display = 'block';
+                }
+            }
+        }
+        
+        document.getElementById('quilometragem').addEventListener('input', function() {
+            if (document.getElementById('tanqueCheio').checked) {
+                calcularConsumoMedio();
+            }
+        });
+        
+        // Submeter formulário
+        document.getElementById('formAbastecimento').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const mensagemErro = document.getElementById('mensagemErro');
+            const mensagemSucesso = document.getElementById('mensagemSucesso');
+            
+            mensagemErro.style.display = 'none';
+            mensagemSucesso.style.display = 'none';
+            
+            const data = document.getElementById('data').value;
+            const posto = document.getElementById('posto').value;
+            const cepPosto = document.getElementById('cepPosto').value;
+            const enderecoPostoTexto = document.getElementById('enderecoPostoTexto').textContent;
+            const tipoCombustivel = document.getElementById('tipoCombustivel').value;
+            const litros = document.getElementById('litros').value;
+            const precoPorLitro = document.getElementById('precoPorLitro').value;
+            const valorTotal = document.getElementById('valorTotal').value;
+            const quilometragem = document.getElementById('quilometragem').value;
+            const tanqueCheio = document.getElementById('tanqueCheio').checked;
+            const observacoes = document.getElementById('observacoes').value;
+            
+            // Validações
+            const dataAbastecimento = new Date(data);
+            const dataHoje = new Date();
+            dataHoje.setHours(0, 0, 0, 0);
+            
+            if (dataAbastecimento > dataHoje) {
+                mensagemErro.textContent = 'Data não pode ser futura';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            // Validar km atual >= última km registrada
+            const abastecimentos = obterAbastecimentos();
+            if (abastecimentos.length > 0) {
+                const ultimaKm = Math.max(...abastecimentos.map(a => parseFloat(a.quilometragem)));
+                if (parseFloat(quilometragem) < ultimaKm) {
+                    mensagemErro.textContent = 'Quilometragem atual deve ser maior ou igual à última registrada (' + ultimaKm + ' km)';
+                    mensagemErro.style.display = 'block';
+                    return;
+                }
+            }
+            
+            // Calcular consumo médio se tanque cheio
+            let consumoMedio = null;
+            if (tanqueCheio) {
+                const ultimoCheio = [...abastecimentos]
+                    .sort((a, b) => new Date(b.data) - new Date(a.data))
+                    .find(a => a.tanqueCheio);
+                
+                if (ultimoCheio) {
+                    const kmAnterior = parseFloat(ultimoCheio.quilometragem);
+                    const litrosAtual = parseFloat(litros);
+                    const kmAtual = parseFloat(quilometragem);
+                    
+                    if (litrosAtual > 0 && kmAtual > kmAnterior) {
+                        consumoMedio = ((kmAtual - kmAnterior) / litrosAtual).toFixed(2);
+                    }
+                }
+            }
+            
+            // Criar objeto abastecimento
+            const novoAbastecimento = {
+                id: Date.now(),
+                userId: usuario.id,
+                data,
+                posto,
+                enderecoPosto: enderecoPostoTexto || cepPosto,
+                tipoCombustivel,
+                litros,
+                precoPorLitro,
+                valorTotal,
+                quilometragem,
+                tanqueCheio,
+                consumoMedio,
+                observacoes
+            };
+            
+            // Salvar no localStorage
+            salvarAbastecimentos([...abastecimentos, novoAbastecimento]);
+            
+            mensagemSucesso.textContent = 'Abastecimento registrado com sucesso!';
+            mensagemSucesso.style.display = 'block';
+            
+            // Redirecionar após 2 segundos
+            setTimeout(() => {
+                window.location.href = 'meus-abastecimentos.html';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

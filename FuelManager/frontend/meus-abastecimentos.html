@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Meus Abastecimentos</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="header">
+        <h1>FuelManager Pro</h1>
+        <div class="user-info">
+            <span>Bem-vindo, <strong id="nomeUsuario"></strong></span>
+            <button onclick="sair()" class="btn btn-secondary">Sair</button>
+        </div>
+    </div>
+    
+    <nav class="menu">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="abastecimento.html">Novo Abastecimento</a>
+        <a href="meus-abastecimentos.html" class="active">Meus Abastecimentos</a>
+        <a href="estatisticas.html">Estatísticas</a>
+        <a href="clima.html">Clima</a>
+    </nav>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Meus Abastecimentos</h2>
+            
+            <!-- Filtros -->
+            <div class="filtros">
+                <div class="form-group">
+                    <label for="filtroCombustivel">Tipo de combustível:</label>
+                    <select id="filtroCombustivel">
+                        <option value="">Todos</option>
+                        <option value="Gasolina Comum">Gasolina Comum</option>
+                        <option value="Aditivada">Aditivada</option>
+                        <option value="Etanol">Etanol</option>
+                        <option value="Diesel">Diesel</option>
+                        <option value="S10">S10</option>
+                        <option value="GNV">GNV</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="filtroPosto">Nome do posto:</label>
+                    <input type="text" id="filtroPosto" placeholder="Busca parcial...">
+                </div>
+                
+                <div class="form-group">
+                    <label for="filtroDataInicio">Data início:</label>
+                    <input type="date" id="filtroDataInicio">
+                </div>
+                
+                <div class="form-group">
+                    <label for="filtroDataFim">Data fim:</label>
+                    <input type="date" id="filtroDataFim">
+                </div>
+                
+                <button onclick="aplicarFiltros()" class="btn btn-primary">Filtrar</button>
+                <button onclick="limparFiltros()" class="btn btn-secondary">Limpar Filtros</button>
+            </div>
+            
+            <!-- Totalizadores -->
+            <div class="totalizadores">
+                <div class="totalizador-item">
+                    <strong>Total Gasto:</strong> R$ <span id="totalGastoFiltrado">0,00</span>
+                </div>
+                <div class="totalizador-item">
+                    <strong>Total Litros:</strong> <span id="totalLitrosFiltrado">0,00</span> L
+                </div>
+                <div class="totalizador-item">
+                    <strong>Quantidade:</strong> <span id="quantidadeFiltrada">0</span>
+                </div>
+            </div>
+            
+            <!-- Lista de abastecimentos -->
+            <div id="listaAbastecimentos"></div>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        const usuario = verificarAutenticacao();
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+        }
+        
+        let abastecimentosFiltrados = [];
+        
+        function carregarAbastecimentos() {
+            const abastecimentos = obterAbastecimentos();
+            abastecimentosFiltrados = abastecimentos;
+            exibirAbastecimentos(abastecimentos);
+        }
+        
+        function aplicarFiltros() {
+            const abastecimentos = obterAbastecimentos();
+            const filtroCombustivel = document.getElementById('filtroCombustivel').value;
+            const filtroPosto = document.getElementById('filtroPosto').value.toLowerCase();
+            const filtroDataInicio = document.getElementById('filtroDataInicio').value;
+            const filtroDataFim = document.getElementById('filtroDataFim').value;
+            
+            abastecimentosFiltrados = abastecimentos.filter(a => {
+                // Filtro por combustível
+                if (filtroCombustivel && a.tipoCombustivel !== filtroCombustivel) {
+                    return false;
+                }
+                
+                // Filtro por posto (busca parcial)
+                if (filtroPosto && !a.posto.toLowerCase().includes(filtroPosto)) {
+                    return false;
+                }
+                
+                // Filtro por período
+                if (filtroDataInicio && a.data < filtroDataInicio) {
+                    return false;
+                }
+                if (filtroDataFim && a.data > filtroDataFim) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            exibirAbastecimentos(abastecimentosFiltrados);
+        }
+        
+        function limparFiltros() {
+            document.getElementById('filtroCombustivel').value = '';
+            document.getElementById('filtroPosto').value = '';
+            document.getElementById('filtroDataInicio').value = '';
+            document.getElementById('filtroDataFim').value = '';
+            carregarAbastecimentos();
+        }
+        
+        function exibirAbastecimentos(abastecimentos) {
+            const lista = document.getElementById('listaAbastecimentos');
+            
+            if (abastecimentos.length === 0) {
+                lista.innerHTML = '<p>Nenhum abastecimento encontrado.</p>';
+                document.getElementById('totalGastoFiltrado').textContent = '0,00';
+                document.getElementById('totalLitrosFiltrado').textContent = '0,00';
+                document.getElementById('quantidadeFiltrada').textContent = '0';
+                return;
+            }
+            
+            // Ordenar por data (mais recente primeiro)
+            const abastecimentosOrdenados = [...abastecimentos].sort((a, b) => 
+                new Date(b.data) - new Date(a.data)
+            );
+            
+            // Calcular totalizadores
+            const totalGasto = abastecimentos.reduce((sum, a) => sum + parseFloat(a.valorTotal), 0);
+            const totalLitros = abastecimentos.reduce((sum, a) => sum + parseFloat(a.litros), 0);
+            
+            document.getElementById('totalGastoFiltrado').textContent = totalGasto.toFixed(2).replace('.', ',');
+            document.getElementById('totalLitrosFiltrado').textContent = totalLitros.toFixed(2);
+            document.getElementById('quantidadeFiltrada').textContent = abastecimentos.length;
+            
+            // Exibir cards
+            lista.innerHTML = abastecimentosOrdenados.map(a => `
+                <div class="abastecimento-card">
+                    <div class="abastecimento-header">
+                        <strong>${new Date(a.data).toLocaleDateString('pt-BR')}</strong>
+                        <span class="badge">${a.tipoCombustivel}</span>
+                    </div>
+                    <div class="abastecimento-body">
+                        <p><strong>Posto:</strong> ${a.posto}</p>
+                        <p><strong>Endereço:</strong> ${a.enderecoPosto}</p>
+                        <p><strong>Litros:</strong> ${parseFloat(a.litros).toFixed(2)} L</p>
+                        <p><strong>Preço/L:</strong> R$ ${parseFloat(a.precoPorLitro).toFixed(2)}</p>
+                        <p><strong>Valor Total:</strong> R$ ${parseFloat(a.valorTotal).toFixed(2)}</p>
+                        <p><strong>Quilometragem:</strong> ${parseFloat(a.quilometragem).toFixed(1)} km</p>
+                        <p><strong>Tanque Cheio:</strong> ${a.tanqueCheio ? 'Sim' : 'Não'}</p>
+                        ${a.consumoMedio ? `<p><strong>Consumo Médio:</strong> ${a.consumoMedio} km/l</p>` : ''}
+                        ${a.observacoes ? `<p><strong>Observações:</strong> ${a.observacoes}</p>` : ''}
+                    </div>
+                    <div class="abastecimento-footer">
+                        <button onclick="excluirAbastecimento(${a.id})" class="btn btn-danger">Excluir</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function excluirAbastecimento(id) {
+            if (confirm('Tem certeza que deseja excluir este abastecimento?')) {
+                const abastecimentos = obterAbastecimentos();
+                const novosAbastecimentos = abastecimentos.filter(a => a.id !== id);
+                salvarAbastecimentos(novosAbastecimentos);
+                aplicarFiltros();
+            }
+        }
+        
+        // Carregar ao iniciar
+        carregarAbastecimentos();
+    </script>
+</body>
+</html>

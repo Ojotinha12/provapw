@@ -1,0 +1,50 @@
+INSTRUÇÕES PARA TIRAR OS PRINTS OBRIGATÓRIOS
+==============================================
+
+IMPORTANTE: Você deve tirar os prints enquanto testa o sistema!
+
+AUTENTICAÇÃO (7 prints):
+1. 01_login.png - Tela de login inicial
+2. 02_cadastro.png - Tela de cadastro
+3. 03_cadastro_sucesso.png - Mensagem de sucesso mostrando endereço
+4. 04_erro_validacao.png - Algum erro de validação (ex: senha curta)
+5. 05_dica_senha.png - Dica de senha exibida na recuperação
+6. 06_senha_redefinida.png - Mensagem de senha redefinida
+7. 07_erro_login.png - Erro ao tentar fazer login com dados incorretos
+
+ABASTECIMENTOS (10 prints):
+8. 08_dashboard.png - Dashboard com os 4 cards de resumo
+9. 09_form_abastecimento_vazio.png - Formulário vazio
+10. 10_form_calculos.png - Formulário com cálculo automático de valor total
+11. 11_busca_cep_posto.png - Endereço do posto aparecendo após digitar CEP
+12. 12_lista_5_abastecimentos.png - Lista com pelo menos 5 abastecimentos
+13. 13_filtros_aplicados.png - Filtros aplicados (escolha um tipo de combustível)
+14. 14_totalizadores.png - Totalizadores (total gasto, litros, quantidade)
+15. 15_confirmacao_exclusao.png - Alert de confirmação ao clicar em Excluir
+16. 16_localStorage.png - Console do navegador (F12) mostrando localStorage
+17. 17_validacao_data_futura.png - Erro ao tentar cadastrar data futura
+
+ESTATÍSTICAS (6 prints):
+18. 18_dashboard_estatisticas.png - Tela completa de estatísticas
+19. 19_secao_consumo.png - Seção 1: Análise de Consumo
+20. 20_secao_preferencias.png - Seção 2: Preferências
+21. 21_secao_financeira.png - Seção 3: Análise Financeira
+22. 22_alertas.png - Seção 4: Alertas
+23. 23_loading_state.png - Estado de loading ao clicar em "Atualizar Dados"
+24. 24_network_tab_api.png - Aba Network (F12) mostrando POST /api/analise/consumo
+
+CLIMA (5 prints):
+25. 25_clima_cidade_usuario.png - Clima da cidade do usuário carregado
+26. 26_busca_outra_cidade.png - Busca de outra cidade com resultado
+27. 27_resultado_calculadora.png - Resultado da calculadora de viagem
+28. 28_network_tab_brasilapi.png - Network tab mostrando chamadas à Brasil API
+
+POSTMAN/INSOMNIA:
+29. 29_postman_todas_rotas.png - Todas as rotas testadas no Postman/Insomnia
+
+DICAS:
+- Use F12 para abrir o DevTools do navegador
+- Para ver localStorage: F12 > Application > Local Storage
+- Para ver Network: F12 > Network (limpe antes de fazer a requisição)
+- Cadastre vários abastecimentos para ter dados nas estatísticas
+- Para ter alertas, cadastre abastecimentos com km >= 5000

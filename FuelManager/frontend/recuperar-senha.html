@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Recuperar Senha</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>FuelManager Pro</h1>
+            <h2>Recuperar Senha</h2>
+            
+            <div id="mensagemErro" class="mensagem erro" style="display: none;"></div>
+            <div id="mensagemSucesso" class="mensagem sucesso" style="display: none;"></div>
+            
+            <!-- PASSO 1: Buscar Dica -->
+            <div id="passo1">
+                <h3>Passo 1: Buscar Dica</h3>
+                <form id="formBuscarDica">
+                    <div class="form-group">
+                        <label for="email">Email:</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Buscar Dica</button>
+                    <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html'">Voltar</button>
+                </form>
+            </div>
+            
+            <!-- PASSO 2: Redefinir (oculto inicialmente) -->
+            <div id="passo2" style="display: none;">
+                <h3>Passo 2: Redefinir Senha</h3>
+                <div id="dicaExibida" style="margin-bottom: 15px; padding: 10px; background: #fff3cd; border-radius: 4px;">
+                    <strong>Dica de senha:</strong>
+                    <p id="dicaTexto"></p>
+                </div>
+                
+                <form id="formRedefinir">
+                    <div class="form-group">
+                        <label for="novaSenha">Nova senha:</label>
+                        <input type="password" id="novaSenha" name="novaSenha" required minlength="6">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmarNovaSenha">Confirmar nova senha:</label>
+                        <input type="password" id="confirmarNovaSenha" name="confirmarNovaSenha" required minlength="6">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Redefinir Senha</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let emailRecuperacao = '';
+        
+        // Passo 1: Buscar dica
+        document.getElementById('formBuscarDica').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const mensagemErro = document.getElementById('mensagemErro');
+            const mensagemSucesso = document.getElementById('mensagemSucesso');
+            
+            mensagemErro.style.display = 'none';
+            mensagemSucesso.style.display = 'none';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/usuario/recuperar-dica', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    emailRecuperacao = email;
+                    document.getElementById('dicaTexto').textContent = data.dicaSenha;
+                    
+                    // Mostrar passo 2 e ocultar passo 1
+                    document.getElementById('passo1').style.display = 'none';
+                    document.getElementById('passo2').style.display = 'block';
+                } else {
+                    mensagemErro.textContent = data.erro || 'Erro ao buscar dica';
+                    mensagemErro.style.display = 'block';
+                }
+            } catch (error) {
+                mensagemErro.textContent = 'Erro ao conectar com o servidor';
+                mensagemErro.style.display = 'block';
+            }
+        });
+        
+        // Passo 2: Redefinir senha
+        document.getElementById('formRedefinir').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const novaSenha = document.getElementById('novaSenha').value;
+            const confirmarNovaSenha = document.getElementById('confirmarNovaSenha').value;
+            const mensagemErro = document.getElementById('mensagemErro');
+            const mensagemSucesso = document.getElementById('mensagemSucesso');
+            
+            mensagemErro.style.display = 'none';
+            mensagemSucesso.style.display = 'none';
+            
+            // Validar senhas iguais
+            if (novaSenha !== confirmarNovaSenha) {
+                mensagemErro.textContent = 'As senhas não coincidem';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            // Validar mínimo 6 caracteres
+            if (novaSenha.length < 6) {
+                mensagemErro.textContent = 'Senha deve ter no mínimo 6 caracteres';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/usuario/redefinir-senha', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        email: emailRecuperacao, 
+                        novaSenha, 
+                        confirmarSenha: confirmarNovaSenha 
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    mensagemSucesso.textContent = data.mensagem;
+                    mensagemSucesso.style.display = 'block';
+                    
+                    // Redirecionar para login após 2 segundos
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                } else {
+                    mensagemErro.textContent = data.erro || 'Erro ao redefinir senha';
+                    mensagemErro.style.display = 'block';
+                }
+            } catch (error) {
+                mensagemErro.textContent = 'Erro ao conectar com o servidor';
+                mensagemErro.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

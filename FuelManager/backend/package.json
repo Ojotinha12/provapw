@@ -1,0 +1,21 @@
+{
+  "name": "fuelmanager-backend",
+  "version": "1.0.0",
+  "description": "Backend do sistema FuelManager Pro",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "fuel",
+    "manager",
+    "api"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "node-fetch": "^2.6.7"
+  }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Estatísticas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="header">
+        <h1>FuelManager Pro</h1>
+        <div class="user-info">
+            <span>Bem-vindo, <strong id="nomeUsuario"></strong></span>
+            <button onclick="sair()" class="btn btn-secondary">Sair</button>
+        </div>
+    </div>
+    
+    <nav class="menu">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="abastecimento.html">Novo Abastecimento</a>
+        <a href="meus-abastecimentos.html">Meus Abastecimentos</a>
+        <a href="estatisticas.html" class="active">Estatísticas</a>
+        <a href="clima.html">Clima</a>
+    </nav>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Estatísticas de Consumo</h2>
+            
+            <button onclick="atualizarDados()" class="btn btn-primary">Atualizar Dados</button>
+            
+            <div id="loading" style="display: none; text-align: center; padding: 20px;">
+                <p>Processando dados...</p>
+            </div>
+            
+            <div id="conteudoEstatisticas" style="display: none;">
+                <!-- Seção 1: Análise de Consumo -->
+                <div class="secao-estatistica">
+                    <h3>1. Análise de Consumo</h3>
+                    <div class="estatistica-item">
+                        <strong>Consumo médio geral:</strong>
+                        <p id="consumoMedioGeral">-</p>
+                    </div>
+                    <div class="estatistica-item">
+                        <strong>Tendência:</strong>
+                        <p id="tendenciaConsumo">-</p>
+                    </div>
+                    <div class="estatistica-item">
+                        <strong>Km percorridos:</strong>
+                        <p id="kmPercorridos">-</p>
+                    </div>
+                </div>
+                
+                <!-- Seção 2: Preferências -->
+                <div class="secao-estatistica">
+                    <h3>2. Preferências</h3>
+                    <div class="estatistica-item">
+                        <strong>Combustível favorito:</strong>
+                        <p id="combustivelFavorito">-</p>
+                    </div>
+                    <div class="estatistica-item">
+                        <strong>Posto preferido:</strong>
+                        <p id="postoPreferido">-</p>
+                    </div>
+                </div>
+                
+                <!-- Seção 3: Análise Financeira -->
+                <div class="secao-estatistica">
+                    <h3>3. Análise Financeira</h3>
+                    <div class="estatistica-item">
+                        <strong>Gasto médio mensal:</strong>
+                        <p id="gastoMedioMensal">-</p>
+                    </div>
+                </div>
+                
+                <!-- Seção 4: Alertas -->
+                <div class="secao-estatistica">
+                    <h3>4. Alertas</h3>
+                    <div id="alertasLista">
+                        <p>Nenhum alerta</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="erroEstatisticas" style="display: none;">
+                <p class="mensagem erro">Erro ao carregar estatísticas. Verifique se há abastecimentos cadastrados.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        const usuario = verificarAutenticacao();
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+        }
+        
+        async function atualizarDados() {
+            const abastecimentos = obterAbastecimentos();
+            
+            if (abastecimentos.length === 0) {
+                document.getElementById('erroEstatisticas').style.display = 'block';
+                document.getElementById('conteudoEstatisticas').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('conteudoEstatisticas').style.display = 'none';
+            document.getElementById('erroEstatisticas').style.display = 'none';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/analise/consumo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(abastecimentos)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Erro ao processar estatísticas');
+                }
+                
+                const dados = await response.json();
+                
+                // Preencher dados na tela
+                document.getElementById('consumoMedioGeral').textContent = dados.consumoMedioGeral + ' km/l';
+                
+                // Tendência com ícone
+                let tendenciaTexto = dados.tendenciaConsumo;
+                let icone = '';
+                if (dados.tendenciaConsumo === 'melhorando') {
+                    icone = '📈 ';
+                    tendenciaTexto = 'Melhorando';
+                } else if (dados.tendenciaConsumo === 'piorando') {
+                    icone = '📉 ';
+                    tendenciaTexto = 'Piorando';
+                } else {
+                    icone = '➡️ ';
+                    tendenciaTexto = 'Estável';
+                }
+                document.getElementById('tendenciaConsumo').textContent = icone + tendenciaTexto;
+                
+                document.getElementById('kmPercorridos').textContent = dados.kmTotalPercorridos.toFixed(1) + ' km';
+                
+                document.getElementById('combustivelFavorito').textContent = 
+                    dados.combustivelMaisUsado.tipo + ' (' + dados.combustivelMaisUsado.quantidade + ' vezes)';
+                
+                document.getElementById('postoPreferido').textContent = 
+                    dados.postoMaisFrequentado.nome + ' (' + dados.postoMaisFrequentado.vezes + ' vezes)';
+                
+                document.getElementById('gastoMedioMensal').textContent = 'R$ ' + dados.gastoMedioPorMes;
+                
+                // Alertas
+                const alertasDiv = document.getElementById('alertasLista');
+                if (dados.alertas && dados.alertas.length > 0) {
+                    alertasDiv.innerHTML = dados.alertas.map(alerta => 
+                        `<div class="alerta-item">⚠️ ${alerta}</div>`
+                    ).join('');
+                } else {
+                    alertasDiv.innerHTML = '<p>✅ Nenhum alerta</p>';
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('conteudoEstatisticas').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('erroEstatisticas').style.display = 'block';
+            }
+        }
+        
+        // Carregar automaticamente ao abrir a página
+        window.addEventListener('load', atualizarDados);
+    </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FuelManager Pro - Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>FuelManager Pro</h1>
+            <h2>Login</h2>
+            
+            <div id="mensagemErro" class="mensagem erro" style="display: none;"></div>
+            
+            <form id="formLogin">
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="senha">Senha:</label>
+                    <input type="password" id="senha" name="senha" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Entrar</button>
+            </form>
+            
+            <div class="links">
+                <a href="cadastro.html">Criar conta</a>
+                <a href="recuperar-senha.html">Esqueci minha senha</a>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const senha = document.getElementById('senha').value;
+            const mensagemErro = document.getElementById('mensagemErro');
+            
+            // Validar campos
+            if (!email || !senha) {
+                mensagemErro.textContent = 'Preencha todos os campos';
+                mensagemErro.style.display = 'block';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/usuario/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, senha })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Salvar no localStorage
+                    localStorage.setItem('usuarioLogado', JSON.stringify(data));
+                    
+                    // Redirecionar para dashboard
+                    window.location.href = 'dashboard.html';
+                } else {
+                    mensagemErro.textContent = data.erro || 'Erro ao fazer login';
+                    mensagemErro.style.display = 'block';
+                }
+            } catch (error) {
+                mensagemErro.textContent = 'Erro ao conectar com o servidor';
+                mensagemErro.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
